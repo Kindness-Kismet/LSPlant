@@ -68,9 +68,10 @@ consteval inline auto GetTrampoline() {
     }
     if constexpr (is_arch_v<Arch::kAArch64>) {
         return std::make_tuple(
-            "\x60\x00\x00\x58\x10\x00\x40\xf8\x00\x02\x1f\xd6\x78\x56\x34\x12\x78\x56\x34\x12"_uarr,
+            "\x80\x00\x00\x58\x10\x00\x40\xf8\x00\x02\x1f\xd6"
+            "\x1f\x20\x03\xd5\x78\x56\x34\x12\x78\x56\x34\x12"_uarr,
             // NOLINTNEXTLINE
-            uint8_t{44u}, uintptr_t{12u});
+            uint8_t{44u}, uintptr_t{16u});
     }
     if constexpr (is_arch_v<Arch::kX86>) {
         return std::make_tuple("\xb8\x78\x56\x34\x12\xff\x70\x00\xc3"_uarr,
@@ -648,7 +649,7 @@ void *AllocateMemory() {
 
 void *GenerateTrampolineFor(art::ArtMethod *hook) {
     auto data = trampoline;
-    *reinterpret_cast<ArtMethod **>(data.data() + art_method_offset) = hook;
+    ::memcpy(data.data() + art_method_offset, &hook, sizeof(hook));
 
     if (executable_memory_allocator) {
         if (auto *memory = static_cast<char *>(executable_memory_allocator(data))) [[likely]] {
